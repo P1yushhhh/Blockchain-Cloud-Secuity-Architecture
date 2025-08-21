@@ -1,0 +1,80 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: geth-node
+  namespace: blockchain-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: geth-node
+  template:
+    metadata:
+      labels:
+        app: geth-node
+    spec:
+      securityContext:
+        runAsUser: 1000
+        runAsNonRoot: true
+        fsGroup: 1000
+      containers:
+      - name: geth
+        image: ethereum/client-go:v1.13.5
+        args:
+        - "--sepolia"
+        - "--syncmode=snap"
+        - "--http"
+        - "--http.addr=0.0.0.0"  # Bind to all interfaces within pod
+        - "--http.port=8545"
+        - "--http.api=eth,net,web3"
+        - "--http.vhosts=*"
+        - "--http.corsdomain=*"
+        - "--ws"
+        - "--ws.addr=0.0.0.0"
+        - "--ws.port=8546"
+        - "--ws.api=eth,net,web3"
+        - "--datadir=/data"
+        - "--maxpeers=25"
+        - "--cache=512"
+        ports:
+        - name: http-rpc
+          containerPort: 8545
+          protocol: TCP
+        - name: ws-rpc  
+          containerPort: 8546
+          protocol: TCP
+        - name: discovery
+          containerPort: 30303
+          protocol: UDP
+        volumeMounts:
+        - name: geth-storage
+          mountPath: /data
+        resources:
+          requests:
+            cpu: "500m"
+            memory: "1Gi"
+          limits:
+            cpu: "2000m"
+            memory: "4Gi"
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 8545
+            httpHeaders:
+            - name: Content-Type
+              value: application/json
+          initialDelaySeconds: 60
+          periodSeconds: 30
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 8545
+            httpHeaders:
+            - name: Content-Type
+              value: application/json
+          initialDelaySeconds: 30
+          periodSeconds: 10
+      volumes:
+      - name: geth-storage
+        persistentVolumeClaim:
+          claimName: geth-data

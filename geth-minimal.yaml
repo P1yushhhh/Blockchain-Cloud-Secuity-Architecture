@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: geth-node
+  namespace: blockchain-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: geth-node
+  template:
+    metadata:
+      labels:
+        app: geth-node
+    spec:
+      containers:
+      - name: geth
+        image: ethereum/client-go:v1.13.5
+        args:
+        - "--sepolia"
+        - "--syncmode=snap"
+        - "--http"
+        - "--http.addr=0.0.0.0"
+        - "--datadir=/data"
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "256Mi"
+          limits:
+            cpu: "300m"
+            memory: "512Mi"
+        volumeMounts:
+        - name: geth-storage
+          mountPath: /data
+      volumes:
+      - name: geth-storage
+        persistentVolumeClaim:
+          claimName: geth-data

@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: blockchain-api
+  namespace: blockchain-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: blockchain-api
+  template:
+    metadata:
+      labels:
+        app: blockchain-api
+    spec:
+      serviceAccountName: blockchain-app-sa
+      imagePullSecrets:
+      - name: ecr-secret
+      containers:
+      - name: api
+        image: 579463923438.dkr.ecr.ap-south-1.amazonaws.com/fintech-blockchain-api:latest
+        ports:
+        - containerPort: 3000
+        env:
+        - name: AWS_REGION
+          value: "ap-south-1"
+        - name: DB_HOST
+          value: "fintech-blockchain-db.ct2yoo6iavro.ap-south-1.rds.amazonaws.com"
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: db-credentials
+              key: password
+        - name: KMS_KEY_ID
+          value: "KMS_KEY_ID"
+        - name: S3_BUCKET
+          value: "fintech-blockchain-storage"
+        - name: GETH_RPC_URL
+          value: "http://geth-service.blockchain-app.svc.cluster.local:8545"
+        resources:
+          requests:
+            cpu: "50m"
+            memory: "128Mi"
+          limits:
+            cpu: "200m"
+            memory: "256Mi"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+          initialDelaySeconds: 5
+          periodSeconds: 5

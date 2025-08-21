@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: blockchain-api
+  namespace: blockchain-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: blockchain-api
+  template:
+    metadata:
+      labels:
+        app: blockchain-api
+    spec:
+      serviceAccountName: blockchain-app-sa
+      imagePullSecrets:
+      - name: ecr-secret
+      containers:
+      - name: api
+        image: 579463923438.dkr.ecr.ap-south-1.amazonaws.com/fintech-blockchain-api:latest
+        ports:
+        - containerPort: 3000
+        env:
+        - name: AWS_REGION
+          value: "ap-south-1"
+        - name: GETH_RPC_URL
+          value: "http://geth-service.blockchain-app.svc.cluster.local:8545"
+        - name: KMS_KEY_ID
+          valueFrom:
+            secretKeyRef:
+              name: kms-config
+              key: keyId
+        resources:
+          requests:
+            cpu: "50m"
+            memory: "128Mi"
+          limits:
+            cpu: "200m"
+            memory: "256Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: blockchain-api-service
+  namespace: blockchain-app
+spec:
+  selector:
+    app: blockchain-api
+  ports:
+  - port: 3000
+    targetPort: 3000
+  type: ClusterIP

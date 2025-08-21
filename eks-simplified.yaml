@@ -1,0 +1,13 @@
+apiVersion: eksctl.io/v1alpha5
+kind: ClusterConfig
+metadata:
+  name: fintech-working
+  region: ap-south-1
+  version: "1.29"
+
+managedNodeGroups:
+  - name: workers
+    instanceType: t3.micro
+    desiredCapacity: 2
+    minSize: 1
+    maxSize: 3
